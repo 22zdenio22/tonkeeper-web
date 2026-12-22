@@ -66,6 +66,12 @@ const createDirFolders = () => {
         fs.mkdirSync(path.join(dist, locales));
     }
 };
+// U+2028 and U+2029 are valid in JSON strings, but TypeScript < 5 parses them as line breaks
+const toJson = (value: object) =>
+    JSON.stringify(value, null, 2)
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
+
 const fillMissingLocales = (
     resources: Record<string, { translation: Record<string, string> }>,
     defaultResource: Record<string, string>
@@ -91,22 +97,19 @@ const writeFiles = (
         fs.mkdirSync(path.join(dist, extension, locale));
         fs.writeFileSync(
             path.join(dist, extension, locale, 'messages.json'),
-            JSON.stringify(extensionFormat, null, 2)
+            toJson(extensionFormat)
         );
 
         fs.mkdirSync(path.join(dist, locales, locale));
-        fs.writeFileSync(
-            path.join(dist, locales, locale, 'translation.json'),
-            JSON.stringify(translation, null, 2)
-        );
+        fs.writeFileSync(path.join(dist, locales, locale, 'translation.json'), toJson(translation));
     });
 
     fs.writeFileSync(
         path.join(dist, i18n, 'default.json'),
-        JSON.stringify({ [defaultLocale]: { translation: defaultResource } }, null, 2)
+        toJson({ [defaultLocale]: { translation: defaultResource } })
     );
 
-    fs.writeFileSync(path.join(dist, i18n, 'resources.json'), JSON.stringify(resources, null, 2));
+    fs.writeFileSync(path.join(dist, i18n, 'resources.json'), toJson(resources));
 };
 
 // By some reason toglee update variables with placeholders
